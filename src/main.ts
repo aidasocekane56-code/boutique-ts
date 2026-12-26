@@ -12,7 +12,8 @@ function trouver<T extends HTMLElement>(selecteur: string): T {
   }
   return element;
 }
-
+const messagePanierVide = trouver<HTMLParagraphElement>("#panier-vide");
+const boutonViderPanier = trouver<HTMLButtonElement>("#vider-panier");
 const zoneCatalogue = trouver<HTMLDivElement>("#catalogue");
 const listePanier = trouver<HTMLUListElement>("#lignes-panier");
 const zoneTotal = trouver<HTMLElement>("#total");
@@ -92,7 +93,19 @@ function afficherPanier(): void {
   listePanier.replaceChildren(...panier.map(creerLignePanier));
   zoneTotal.textContent = formatPrix(totalPanier(panier));
   compteur.textContent = String(nombreArticles(panier));
+  const estVide = panier.length === 0;
+  messagePanierVide.hidden = !estVide;
+  boutonViderPanier.disabled = estVide;
 }
+
+boutonViderPanier.addEventListener("click", function () {
+  const confirme = window.confirm("Vider le panier ?");
+  if (!confirme) {
+    return;
+  }
+  panier = [];
+  afficherPanier();
+});
 
 // 5. Les filtres : on réaffiche le catalogue à chaque saisie ou changement de catégorie
 champRecherche.addEventListener("input", afficherCatalogue);
