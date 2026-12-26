@@ -55,3 +55,42 @@ export function nombreArticles(panier: LignePanier[]): number {
 export function totalPanier(panier: LignePanier[]): number {
   return panier.reduce((total, ligne) => total + ligne.produit.prix * ligne.quantite, 0);
 }
+// Partie13
+export function changerQuantite(
+  panier: LignePanier[],
+  idProduit: number,
+  delta: number
+): LignePanier[] {
+  let ligneTrouvee: LignePanier | undefined = undefined;
+
+  for (let i = 0; i < panier.length; i = i + 1) {
+    if (panier[i].produit.id === idProduit) {
+      ligneTrouvee = panier[i];
+      break;
+    }
+  }
+
+  if (!ligneTrouvee) {
+    return panier;
+  }
+
+  const nouvelleQuantite = ligneTrouvee.quantite + delta;
+
+  if (nouvelleQuantite <= 0) {
+    return retirerDuPanier(panier, idProduit);
+  }
+
+  if (nouvelleQuantite > ligneTrouvee.produit.stock) {
+    return panier;
+  }
+
+  return panier.map(function (ligne) {
+    if (ligne.produit.id === idProduit) {
+      return {
+        produit: ligne.produit,
+        quantite: nouvelleQuantite,
+      };
+    }
+    return ligne;
+  });
+}
