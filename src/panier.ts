@@ -1,57 +1,25 @@
-import type { ArticlePanier, Produit } from "./types.ts";
+import type { LignePanier, Produit } from "./types.ts";
 
-export function ajouterAuPanier(
-  panier: readonly ArticlePanier[],
-  produit: Produit
-): ArticlePanier[] {
-  if (produit.stock <= 0) {
-    return [...panier];
+// Ces fonctions ne modifient jamais le tableau reçu : elles en renvoient un nouveau.
+
+export function ajouterAuPanier(panier: LignePanier[], produit: Produit): LignePanier[] {
+  const existe = panier.some((ligne) => ligne.produit.id === produit.id);
+  if (!existe) {
+    return [...panier, { produit, quantite: 1 }];
   }
-
-  const existant = panier.find((article) => article.produitId === produit.id);
-
-  if (existant) {
-    if (existant.quantite >= produit.stock) {
-      return [...panier];
-    }
-
-    return panier.map((article) =>
-      article.produitId === produit.id
-        ? { ...article, quantite: article.quantite + 1 }
-        : article
-    );
-  }
-
-  const nouvelArticle: ArticlePanier = {
-    produitId: produit.id,
-    nom: produit.nom,
-    prixUnitaire: produit.prix,
-    quantite: 1,
-  };
-
-  return [...panier, nouvelArticle];
-}
-
-export function retirerDuPanier(
-  panier: readonly ArticlePanier[],
-  produitId: number
-): ArticlePanier[] {
-  return panier
-    .map((article) =>
-      article.produitId === produitId
-        ? { ...article, quantite: article.quantite - 1 }
-        : article
-    )
-    .filter((article) => article.quantite > 0);
-}
-
-export function calculerNombreArticles(panier: readonly ArticlePanier[]): number {
-  return panier.reduce((total, article) => total + article.quantite, 0);
-}
-
-export function calculerTotalPanier(panier: readonly ArticlePanier[]): number {
-  return panier.reduce(
-    (total, article) => total + article.prixUnitaire * article.quantite,
-    0
+  return panier.map((ligne) =>
+    ligne.produit.id === produit.id ? { ...ligne, quantite: ligne.quantite + 1 } : ligne,
   );
+}
+
+export function retirerDuPanier(panier: LignePanier[], idProduit: number): LignePanier[] {
+  return panier.filter((ligne) => ligne.produit.id !== idProduit);
+}
+
+export function nombreArticles(panier: LignePanier[]): number {
+  return panier.reduce((total, ligne) => total + ligne.quantite, 0);
+}
+
+export function totalPanier(panier: LignePanier[]): number {
+  return panier.reduce((total, ligne) => total + ligne.produit.prix * ligne.quantite, 0);
 }

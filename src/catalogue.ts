@@ -1,6 +1,6 @@
-import type { Categorie, Produit } from "./types.ts";
+import type { Produit } from "./types.ts";
 
-export const CATALOGUE_INITIAL: readonly Produit[] = [
+export const catalogue: readonly Produit[] = [
   {
     id: 1,
     nom: "Boubou brodé",
@@ -37,24 +37,3 @@ export const CATALOGUE_INITIAL: readonly Produit[] = [
     categorie: "vetements",
   },
 ];
-
-export function formatPrix(montant: number): string {
-  return `${montant.toLocaleString("fr-FR")} F CFA`;
-}
-
-export function filtrerCatalogue(
-  produits: readonly Produit[],
-  recherche: string,
-  categorie: Categorie
-): Produit[] {
-  const terme = recherche.trim().toLowerCase();
-
-  return produits.filter((produit) => {
-    const correspondCategorie =
-      categorie === "toutes" || produit.categorie === categorie;
-    const correspondRecherche =
-      terme.length === 0 || produit.nom.toLowerCase().includes(terme);
-
-    return correspondCategorie && correspondRecherche;
-  });
-}

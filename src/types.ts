@@ -1,19 +1,14 @@
-export type Categorie = "toutes" | "vetements" | "chaussures" | "accessoires" | "maison";
-
-export type CategorieProduit = Exclude<Categorie, "toutes">;
+export type Categorie = "vetements" | "chaussures" | "accessoires" | "maison";
 
 export type Produit = {
   readonly id: number;
   nom: string;
-  prix: number;
+  prix: number; // en francs CFA
+  categorie: Categorie;
   stock: number;
-  categorie: CategorieProduit;
-  image?: string;
 };
 
-export type ArticlePanier = {
-  readonly produitId: number;
-  nom: string;
-  prixUnitaire: number;
+export type LignePanier = {
+  produit: Produit;
   quantite: number;
 };
