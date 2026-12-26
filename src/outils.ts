@@ -189,3 +189,58 @@ export function texteVersPanier(
 }
 
 
+export interface PreferencesStockees {
+  livraison: ModeLivraison;
+  codePromo: string;
+}
+
+export function preferencesVersTexte(
+  livraison: ModeLivraison,
+  codePromo: string
+): string {
+  const preferences: PreferencesStockees = {
+    livraison: livraison,
+    codePromo: codePromo,
+  };
+  return JSON.stringify(preferences);
+}
+
+export function texteVersPreferences(
+  texte: string | null
+): PreferencesStockees {
+  const parDefaut: PreferencesStockees = {
+    livraison: "retrait",
+    codePromo: "",
+  };
+
+  if (texte === null) {
+    return parDefaut;
+  }
+
+  let donneeBrute: unknown;
+  try {
+    donneeBrute = JSON.parse(texte);
+  } catch {
+    return parDefaut;
+  }
+
+  if (typeof donneeBrute !== "object" || donneeBrute === null) {
+    return parDefaut;
+  }
+
+  const objet = donneeBrute as Record<string, unknown>;
+  let livraison: ModeLivraison = "retrait";
+  if (typeof objet.livraison === "string" && estModeLivraison(objet.livraison)) {
+    livraison = objet.livraison;
+  }
+
+  let codePromo = "";
+  if (typeof objet.codePromo === "string") {
+    codePromo = objet.codePromo;
+  }
+
+  return {
+    livraison: livraison,
+    codePromo: codePromo,
+  };
+}

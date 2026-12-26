@@ -1,6 +1,6 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import { estTri, formatPrix, trierProduits, calculerResumeCommande, estModeLivraison, panierVersTexte, texteVersPanier } from "./outils.ts";
+import { estTri, formatPrix, trierProduits, calculerResumeCommande, estModeLivraison, panierVersTexte, texteVersPanier, preferencesVersTexte, texteVersPreferences } from "./outils.ts";
 import { ajouterAuPanier, nombreArticles, retirerDuPanier, totalPanier, quantiteDans, changerQuantite,} from "./panier.ts";
 import type { LignePanier, Produit, Tri, ModeLivraison  } from "./types.ts";
 
@@ -29,6 +29,7 @@ const zoneSousTotal = trouver<HTMLElement>("#sous-total");
 const zoneLivraison = trouver<HTMLElement>("#frais-livraison");
 const zoneRemise = trouver<HTMLElement>("#remise");
 const CLE_PANIER_STORAGE = "boutique-panier";
+const CLE_PREFERENCES_STORAGE = "boutique-preferences";
 let modeLivraisonActuel: ModeLivraison = "retrait";
 let codePromoActif = "";
 
@@ -39,6 +40,13 @@ const textePanierStocke = localStorage.getItem(CLE_PANIER_STORAGE);
 panier = texteVersPanier(textePanierStocke, catalogue);
 // pour le selecteur filtrecatégorie
 let triActuel: Tri = "aucun";
+
+function sauvegarderPreferences(): void {
+  localStorage.setItem(
+    CLE_PREFERENCES_STORAGE,
+    preferencesVersTexte(modeLivraisonActuel, codePromoActif)
+  );
+}
 
 
 // 3. Le catalogue
@@ -79,6 +87,13 @@ function creerCarte(produit: Produit): HTMLElement {
     afficherPanier();
     afficherCatalogue();
   });
+
+  const textePreferencesStockees = localStorage.getItem(CLE_PREFERENCES_STORAGE);
+const preferencesChargees = texteVersPreferences(textePreferencesStockees);
+modeLivraisonActuel = preferencesChargees.livraison;
+codePromoActif = preferencesChargees.codePromo;
+selectLivraison.value = modeLivraisonActuel;
+champPromo.value = codePromoActif;
 
 function afficherCatalogue(): void {
   const texteRecherche = champRecherche.value.trim().toLowerCase();
@@ -248,6 +263,7 @@ filtreCategorie.addEventListener("change", afficherCatalogue);
 selectLivraison.addEventListener("change", function () {
   if (estModeLivraison(selectLivraison.value)) {
     modeLivraisonActuel = selectLivraison.value;
+    sauvegarderPreferences();
     afficherPanier();
   }
 });
@@ -257,11 +273,13 @@ boutonPromo.addEventListener("click", function () {
   const saisie = champPromo.value.trim().toUpperCase();
   if (saisie === "TERANGA10") {
     codePromoActif = saisie;
+    sauvegarderPreferences()
     messagePromo.textContent = "Code TERANGA10 appliqué (-10 % sur le sous-total).";
   } else {
     codePromoActif = "";
     messagePromo.textContent = "Code promo invalide.";
   }
+  ;
   afficherPanier();
 });
 
