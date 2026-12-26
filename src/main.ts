@@ -1,8 +1,8 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import { formatPrix } from "./outils.ts";
+import { estTri, formatPrix, trierProduits } from "./outils.ts";
 import { ajouterAuPanier, nombreArticles, retirerDuPanier, totalPanier, quantiteDans, changerQuantite,} from "./panier.ts";
-import type { LignePanier, Produit } from "./types.ts";
+import type { LignePanier, Produit, Tri  } from "./types.ts";
 
 // 1. Récupérer les éléments de la page. querySelector peut renvoyer null : on vérifie une fois pour toutes.
 function trouver<T extends HTMLElement>(selecteur: string): T {
@@ -20,9 +20,13 @@ const zoneTotal = trouver<HTMLElement>("#total");
 const compteur = trouver<HTMLSpanElement>("#compteur");
 const champRecherche = trouver<HTMLInputElement>("#recherche");
 const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
+const filtreTri = trouver<HTMLSelectElement>("#tri");
+
 
 // 2. L'état de l'application : le contenu du panier
 let panier: LignePanier[] = [];
+// pour le selecteur filtrecatégorie
+let triActuel: Tri = "aucun";
 
 // 3. Le catalogue
 function creerCarte(produit: Produit): HTMLElement {
@@ -61,8 +65,28 @@ function creerCarte(produit: Produit): HTMLElement {
     afficherPanier();
     afficherCatalogue();
   });
+function afficherCatalogue(): void {
+  const texteRecherche = champRecherche.value.trim().toLowerCase();
+  const categorieChoisie = filtreCategorie.value;
 
+  const produitsFiltres = catalogue.filter(function (produit) {
+    const correspondNom = produit.nom.toLowerCase().includes(texteRecherche);
+    const correspondCategorie =
+      categorieChoisie === "toutes" || produit.categorie === categorieChoisie;
+    return correspondNom && correspondCategorie;
+  });
+
+  const produitsTries = trierProduits(produitsFiltres, triActuel);
+
+  if (produitsTries.length === 0) {
+    zoneCatalogue.textContent = "Aucun produit ne correspond à votre recherche.";
+    return;
+  }
+
+  zoneCatalogue.replaceChildren(...produitsTries.map(creerCarte));
+}
   
+
 
   // Garde tes éléments existants (nom, prix, etc.) et ajoute texteStock + bouton
   carte.append(texteStock, bouton);
@@ -96,7 +120,12 @@ function creerCarte(produit: Produit): HTMLElement {
 //   carte.append(titre, prix, bouton);
 //   return carte;
 // }
-
+filtreTri.addEventListener("change", function () {
+  if (estTri(filtreTri.value)) {
+    triActuel = filtreTri.value;
+    afficherCatalogue();
+  }
+});
 function produitsAffiches(): Produit[] {
   const texte = champRecherche.value.trim().toLowerCase();
   const categorie = filtreCategorie.value;
@@ -109,11 +138,17 @@ function produitsAffiches(): Produit[] {
 
 function afficherCatalogue(): void {
   const produits = produitsAffiches();
-  if (produits.length === 0) {
+  const produitsTries = trierProduits(produits, triActuel);
+  if (produitsTries.length === 0) {
     zoneCatalogue.textContent = "Aucun produit ne correspond à votre recherche.";
     return;
   }
-  zoneCatalogue.replaceChildren(...produits.map(creerCarte));
+  zoneCatalogue.replaceChildren(...produitsTries.map(creerCarte));
+  // if (produits.length === 0) {
+  //   zoneCatalogue.textContent = "Aucun produit ne correspond à votre recherche.";
+  //   return;
+  // }
+  // zoneCatalogue.replaceChildren(...produits.map(creerCarte));
 }
 
 // 4. Le panier
