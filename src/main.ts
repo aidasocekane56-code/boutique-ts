@@ -1,6 +1,6 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import { estTri, formatPrix, trierProduits, calculerResumeCommande, estModeLivraison } from "./outils.ts";
+import { estTri, formatPrix, trierProduits, calculerResumeCommande, estModeLivraison, panierVersTexte, texteVersPanier } from "./outils.ts";
 import { ajouterAuPanier, nombreArticles, retirerDuPanier, totalPanier, quantiteDans, changerQuantite,} from "./panier.ts";
 import type { LignePanier, Produit, Tri, ModeLivraison  } from "./types.ts";
 
@@ -28,14 +28,18 @@ const messagePromo = trouver<HTMLParagraphElement>("#message-promo");
 const zoneSousTotal = trouver<HTMLElement>("#sous-total");
 const zoneLivraison = trouver<HTMLElement>("#frais-livraison");
 const zoneRemise = trouver<HTMLElement>("#remise");
+const CLE_PANIER_STORAGE = "boutique-panier";
 let modeLivraisonActuel: ModeLivraison = "retrait";
 let codePromoActif = "";
 
 
 // 2. L'état de l'application : le contenu du panier
 let panier: LignePanier[] = [];
+const textePanierStocke = localStorage.getItem(CLE_PANIER_STORAGE);
+panier = texteVersPanier(textePanierStocke, catalogue);
 // pour le selecteur filtrecatégorie
 let triActuel: Tri = "aucun";
+
 
 // 3. Le catalogue
 function creerCarte(produit: Produit): HTMLElement {
@@ -71,9 +75,11 @@ function creerCarte(produit: Produit): HTMLElement {
 
   bouton.addEventListener("click", function () {
     panier = ajouterAuPanier(panier, produit);
+    sauvegarderPanier();
     afficherPanier();
     afficherCatalogue();
   });
+
 function afficherCatalogue(): void {
   const texteRecherche = champRecherche.value.trim().toLowerCase();
   const categorieChoisie = filtreCategorie.value;
@@ -100,6 +106,10 @@ function afficherCatalogue(): void {
   // Garde tes éléments existants (nom, prix, etc.) et ajoute texteStock + bouton
   carte.append(texteStock, bouton);
   return carte;
+}
+// etape16
+  function sauvegarderPanier(): void {
+  localStorage.setItem(CLE_PANIER_STORAGE, panierVersTexte(panier));
 }
 
 // function creerCarte(produit: Produit): HTMLElement {
@@ -226,6 +236,7 @@ boutonViderPanier.addEventListener("click", function () {
     return;
   }
   panier = [];
+  sauvegarderPanier();
   afficherPanier();
   afficherCatalogue();
 });

@@ -85,3 +85,107 @@ export function calculerResumeCommande(
     totalFinal: totalFinal,
   };
 }
+
+type LignePanierStockee = {
+  id: number;
+  quantite: number;
+};
+
+// Transforme le panier en JSON léger (id et quantite uniquement)
+export function panierVersTexte(panier: LignePanier[]): string {
+  const lignesStockees: LignePanierStockee[] = [];
+
+  for (let i = 0; i < panier.length; i = i + 1) {
+    const ligne = panier[i];
+    lignesStockees.push({
+      id: ligne.produit.id,
+      quantite: ligne.quantite,
+    });
+  }
+
+  return JSON.stringify(lignesStockees);
+}
+
+// Recharge le panier en sécurité depuis le texte JSON stocké dans localStorage
+export function texteVersPanier(
+  texte: string | null,
+  catalogue: readonly Produit[]
+): LignePanier[] {
+  if (texte === null) {
+    return [];
+  }
+
+  let donneeBrute: unknown;
+
+  try {
+    donneeBrute = JSON.parse(texte);
+  } catch (_erreur) {
+    return [];
+  }
+
+  if (!Array.isArray(donneeBrute)) {
+    return [];
+  }
+
+  const panierRecharge: LignePanier[] = [];
+
+  for (let i = 0; i < donneeBrute.length; i = i + 1) {
+    const element: unknown = donneeBrute[i];
+
+    if (typeof element !== "object" || element === null) {
+      continue;
+    }
+
+    const objetLigne = element as Record<string, unknown>;
+    const idLigne = objetLigne["id"];
+    const quantiteLigne = objetLigne["quantite"];
+
+    if (typeof idLigne !== "number" || typeof quantiteLigne !== "number") {
+      continue;
+    }
+
+    if (!Number.isInteger(quantiteLigne) || quantiteLigne <= 0) {
+      continue;
+    }
+
+    let produitTrouve: Produit | null = null;
+
+    for (let j = 0; j < catalogue.length; j = j + 1) {
+      if (catalogue[j].id === idLigne) {
+        produitTrouve = catalogue[j];
+        break;
+      }
+    }
+
+    if (produitTrouve === null || produitTrouve.stock <= 0) {
+      continue;
+    }
+
+    const quantiteValide =
+      quantiteLigne > produitTrouve.stock ? produitTrouve.stock : quantiteLigne;
+
+    let indexExistant = -1;
+
+    for (let k = 0; k < panierRecharge.length; k = k + 1) {
+      if (panierRecharge[k].produit.id === produitTrouve.id) {
+        indexExistant = k;
+        break;
+      }
+    }
+
+    if (indexExistant === -1) {
+      panierRecharge.push({
+        produit: produitTrouve,
+        quantite: quantiteValide,
+      });
+    } else {
+      const somme = panierRecharge[indexExistant].quantite + quantiteValide;
+      panierRecharge[indexExistant].quantite =
+        somme > produitTrouve.stock ? produitTrouve.stock : somme;
+    }
+  }
+
+  return panierRecharge;
+}
+
+
