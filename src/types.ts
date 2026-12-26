@@ -13,3 +13,12 @@ export type LignePanier = {
   produit: Produit;
   quantite: number;
 };
+
+export type ModeLivraison = "retrait" | "domicile";
+
+export type ResumeCommande = {
+  sousTotal: number;
+  fraisLivraison: number;
+  remise: number;
+  totalFinal: number;
+};

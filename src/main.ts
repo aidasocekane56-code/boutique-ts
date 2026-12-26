@@ -1,8 +1,8 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import { estTri, formatPrix, trierProduits } from "./outils.ts";
+import { estTri, formatPrix, trierProduits, calculerResumeCommande, estModeLivraison } from "./outils.ts";
 import { ajouterAuPanier, nombreArticles, retirerDuPanier, totalPanier, quantiteDans, changerQuantite,} from "./panier.ts";
-import type { LignePanier, Produit, Tri  } from "./types.ts";
+import type { LignePanier, Produit, Tri, ModeLivraison  } from "./types.ts";
 
 // 1. Récupérer les éléments de la page. querySelector peut renvoyer null : on vérifie une fois pour toutes.
 function trouver<T extends HTMLElement>(selecteur: string): T {
@@ -21,6 +21,15 @@ const compteur = trouver<HTMLSpanElement>("#compteur");
 const champRecherche = trouver<HTMLInputElement>("#recherche");
 const filtreCategorie = trouver<HTMLSelectElement>("#filtre-categorie");
 const filtreTri = trouver<HTMLSelectElement>("#tri");
+const selectLivraison = trouver<HTMLSelectElement>("#livraison");
+const champPromo = trouver<HTMLInputElement>("#code-promo");
+const boutonPromo = trouver<HTMLButtonElement>("#appliquer-promo");
+const messagePromo = trouver<HTMLParagraphElement>("#message-promo");
+const zoneSousTotal = trouver<HTMLElement>("#sous-total");
+const zoneLivraison = trouver<HTMLElement>("#frais-livraison");
+const zoneRemise = trouver<HTMLElement>("#remise");
+let modeLivraisonActuel: ModeLivraison = "retrait";
+let codePromoActif = "";
 
 
 // 2. L'état de l'application : le contenu du panier
@@ -196,6 +205,19 @@ function afficherPanier(): void {
   const estVide = panier.length === 0;
   messagePanierVide.hidden = !estVide;
   boutonViderPanier.disabled = estVide;
+ //  mise à jour de panier-vide, lignes-panier et compteur 
+
+  const resume = calculerResumeCommande(
+    panier,
+    modeLivraisonActuel,
+    codePromoActif
+  );
+
+  zoneSousTotal.textContent = formatPrix(resume.sousTotal);
+  zoneLivraison.textContent = formatPrix(resume.fraisLivraison);
+  zoneRemise.textContent =
+    resume.remise > 0 ? "- " + formatPrix(resume.remise) : formatPrix(0);
+  zoneTotal.textContent = formatPrix(resume.totalFinal); 
 }
 
 boutonViderPanier.addEventListener("click", function () {
@@ -211,6 +233,26 @@ boutonViderPanier.addEventListener("click", function () {
 // 5. Les filtres : on réaffiche le catalogue à chaque saisie ou changement de catégorie
 champRecherche.addEventListener("input", afficherCatalogue);
 filtreCategorie.addEventListener("change", afficherCatalogue);
+// Met à jour le mode de livraison et recalcule le panier
+selectLivraison.addEventListener("change", function () {
+  if (estModeLivraison(selectLivraison.value)) {
+    modeLivraisonActuel = selectLivraison.value;
+    afficherPanier();
+  }
+});
+
+// Vérifie le code promo TERANGA10 puis met à jour l'affichage
+boutonPromo.addEventListener("click", function () {
+  const saisie = champPromo.value.trim().toUpperCase();
+  if (saisie === "TERANGA10") {
+    codePromoActif = saisie;
+    messagePromo.textContent = "Code TERANGA10 appliqué (-10 % sur le sous-total).";
+  } else {
+    codePromoActif = "";
+    messagePromo.textContent = "Code promo invalide.";
+  }
+  afficherPanier();
+});
 
 afficherCatalogue();
 afficherPanier();
